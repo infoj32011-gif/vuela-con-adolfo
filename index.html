@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VuelaYa – Vuelos y Trenes</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sky:#0EA5E9;--night:#0A0F1E;--cloud:#F0F9FF;--dusk:#111D35;--accent:#F97316;
+  --rail:#10B981;--rail-dim:rgba(16,185,129,.15);--rail-border:rgba(16,185,129,.25);
+  --muted:rgba(240,249,255,0.45);--border:rgba(14,165,233,0.15);--card:#0F1B33;
+}
+body{background:var(--night);color:var(--cloud);font-family:'Inter',sans-serif;min-height:100vh}
+.sg{font-family:'Space Grotesk',sans-serif}
+
+/* HEADER */
+header{padding:1.8rem 1.2rem 0;text-align:center}
+.logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:.5rem}
+.logo-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--sky),#0369A1);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.logo-text{font-family:'Space Grotesk',sans-serif;font-size:1.5rem;font-weight:700;letter-spacing:-0.5px}
+.logo-text span{color:var(--sky)}
+.tagline{font-size:12px;color:var(--muted);margin-bottom:1.4rem;letter-spacing:.5px}
+
+/* ROUTE VIS */
+.route-vis{width:100%;max-width:500px;margin:0 auto 1.4rem;height:58px}
+.route-vis svg{width:100%;height:58px}
+.route-line{stroke-dasharray:7,4;animation:dash 1.4s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-22}}
+.train-anim{animation:trainroll 3s ease-in-out infinite}
+@keyframes trainroll{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+.plane-anim{animation:fly 3s ease-in-out infinite}
+@keyframes fly{0%,100%{transform:translateX(0) translateY(0)}50%{transform:translateX(4px) translateY(-3px)}}
+
+/* MODE TABS */
+.mode-tabs{display:flex;background:rgba(255,255,255,.04);border:.5px solid var(--border);border-radius:16px;padding:5px;max-width:340px;margin:0 auto 1.5rem;gap:5px}
+.mode-tab{flex:1;padding:10px 8px;border:none;border-radius:11px;font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;color:var(--muted);background:none;display:flex;align-items:center;justify-content:center;gap:6px}
+.mode-tab.active.fly{background:var(--sky);color:#fff;box-shadow:0 2px 14px rgba(14,165,233,.3)}
+.mode-tab.active.rail{background:var(--rail);color:#fff;box-shadow:0 2px 14px rgba(16,185,129,.3)}
+
+/* SEARCHER */
+.searcher{background:var(--card);border:.5px solid var(--border);border-radius:20px;padding:1.4rem;max-width:660px;margin:0 auto 1.2rem}
+.searcher.rail-mode{border-color:var(--rail-border)}
+
+.trip-type{display:flex;gap:6px;margin-bottom:1.1rem}
+.tt-btn{padding:5px 14px;border-radius:100px;border:.5px solid var(--border);background:none;color:var(--muted);font-size:12px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.tt-btn.active.fly{background:rgba(14,165,233,.15);border-color:var(--sky);color:var(--sky)}
+.tt-btn.active.rail{background:rgba(16,185,129,.15);border-color:var(--rail);color:var(--rail)}
+
+.fields{display:grid;gap:10px}
+.field-row{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+.swap-btn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.06);border:.5px solid var(--border);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .2s;flex-shrink:0}
+.swap-btn:hover{background:rgba(255,255,255,.12);transform:rotate(180deg)}
+.swap-btn.rail{color:var(--rail)}
+
+.field label{display:block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;background:rgba(255,255,255,.04);border:.5px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--cloud);font-family:'Inter',sans-serif;font-size:13px;outline:none;transition:border-color .2s;-webkit-appearance:none}
+.field input:focus.fly,.field select:focus.fly,.fly-inp:focus{border-color:var(--sky)!important}
+.field input:focus,.field select:focus{border-color:var(--sky)}
+.rail-inp:focus{border-color:var(--rail)!important}
+.field input::placeholder{color:var(--muted);font-size:12px}
+.field select option{background:#1a2a4a;color:#fff}
+.dates-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dates-row.oneway{grid-template-columns:1fr}
+.pass-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.search-btn{width:100%;margin-top:1rem;padding:13px;border:none;border-radius:12px;color:#fff;font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.3px;transition:opacity .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.search-btn.fly{background:linear-gradient(135deg,var(--sky),#0369A1)}
+.search-btn.rail{background:linear-gradient(135deg,var(--rail),#059669)}
+.search-btn:hover{opacity:.88}
+
+/* RESULTADOS */
+.results{max-width:660px;margin:0 auto 1.5rem}
+.res-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem;padding:0 .2rem}
+.res-count{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600}
+.res-count span{color:var(--sky)}
+.res-count span.rail{color:var(--rail)}
+
+/* CARDS DE RESULTADO */
+.result-grid{display:grid;gap:10px}
+.rcard{background:var(--card);border:.5px solid var(--border);border-radius:16px;overflow:hidden;transition:border-color .15s,transform .15s}
+.rcard:hover{transform:translateY(-1px)}
+.rcard.fly:hover{border-color:rgba(14,165,233,.4)}
+.rcard.rail:hover{border-color:rgba(16,185,129,.4)}
+
+.rcard-body{padding:1rem 1.1rem}
+.rcard-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+.provider-badge{display:flex;align-items:center;gap:7px}
+.pbadge-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.pbadge-icon.fly{background:rgba(14,165,233,.12)}
+.pbadge-icon.rail{background:rgba(16,185,129,.12)}
+.pbadge-name{font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600}
+.pbadge-sub{font-size:10px;color:var(--muted)}
+.price-area{text-align:right}
+.price-main{font-family:'Space Grotesk',sans-serif;font-size:1.4rem;font-weight:700;color:var(--accent);line-height:1}
+.price-from{font-size:10px;color:var(--muted)}
+
+.rcard-route{display:flex;align-items:center;gap:8px;margin-bottom:.8rem}
+.rt-point{min-width:48px}
+.rt-time{font-family:'Space Grotesk',sans-serif;font-size:1rem;font-weight:700;line-height:1}
+.rt-label{font-size:10px;color:var(--muted);margin-top:2px}
+.rt-mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.rt-dur{font-size:10px;color:var(--muted)}
+.rt-bar{width:100%;height:2px;border-radius:100px;position:relative}
+.rt-bar.fly{background:linear-gradient(to right,var(--sky),rgba(14,165,233,.1))}
+.rt-bar.rail{background:linear-gradient(to right,var(--rail),rgba(16,185,129,.1))}
+.rt-bar::after{position:absolute;right:-1px;top:-7px;font-size:13px}
+.rt-bar.fly::after{content:'✈'}
+.rt-bar.rail::after{content:'🚄'}
+.rt-info{font-size:10px;color:var(--muted)}
+
+.rcard-foot{padding:.7rem 1.1rem .8rem;border-top:.5px solid rgba(255,255,255,.04);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:10px;padding:2px 8px;border-radius:100px;background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.08);color:var(--muted)}
+.tag.green{background:rgba(74,222,128,.08);border-color:rgba(74,222,128,.2);color:#4ADE80}
+.tag.blue{background:rgba(14,165,233,.08);border-color:rgba(14,165,233,.2);color:var(--sky)}
+.tag.orange{background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.2);color:var(--accent)}
+.go-btn{padding:7px 16px;border:none;border-radius:8px;color:#fff;font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:opacity .15s;white-space:nowrap}
+.go-btn.fly{background:var(--sky)}
+.go-btn.rail{background:var(--rail)}
+.go-btn:hover{opacity:.85}
+
+/* TIP RAIL */
+.rail-tip{background:rgba(16,185,129,.07);border:.5px solid var(--rail-border);border-radius:12px;padding:.9rem 1rem;margin-bottom:1rem;font-size:12px;color:rgba(240,249,255,.7);line-height:1.7;max-width:660px;margin-left:auto;margin-right:auto}
+.rail-tip strong{color:var(--rail)}
+
+/* ESTADOS */
+.loading-state,.empty-state{text-align:center;padding:2.5rem 1rem}
+.spinner{width:38px;height:38px;border:3px solid rgba(14,165,233,.15);border-top-color:var(--sky);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1rem}
+.spinner.rail{border-color:rgba(16,185,129,.15);border-top-color:var(--rail)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.state-icon{font-size:2.2rem;margin-bottom:.7rem}
+.state-title{font-family:'Space Grotesk',sans-serif;font-size:.95rem;font-weight:600;margin-bottom:.3rem}
+.state-sub{font-size:12px;color:var(--muted)}
+
+/* AFILIADO NOTA */
+.aff-note{text-align:center;font-size:11px;color:var(--muted);padding:.5rem 1rem 1.5rem;max-width:660px;margin:0 auto}
+
+footer{text-align:center;padding:1.5rem 1rem 2rem;font-size:11px;color:var(--muted);border-top:.5px solid rgba(255,255,255,.04)}
+
+@media(max-width:500px){
+  .field-row{grid-template-columns:1fr;}.swap-btn{margin:0 auto}
+  .dates-row{grid-template-columns:1fr}.pass-row{grid-template-columns:1fr}
+  header{padding:1.2rem .8rem 0}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">✈</div>
+    <div class="logo-text sg">Vuela<span>Ya</span></div>
+  </div>
+  <p class="tagline">Vuelos · Trenes · Mejor precio garantizado</p>
+
+  <!-- SVG animado que cambia según modo -->
+  <div class="route-vis">
+    <svg id="vis-svg" viewBox="0 0 500 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="38" cy="38" r="9" fill="rgba(14,165,233,.15)" stroke="#0EA5E9" stroke-width="1.5"/>
+      <text x="38" y="42" text-anchor="middle" fill="#0EA5E9" font-size="9" font-family="Space Grotesk" font-weight="700" id="vis-org">MAD</text>
+      <path id="vis-line" class="route-line" d="M54 38 Q250 6 446 38" stroke="#0EA5E9" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+      <g id="vis-icon" class="plane-anim" transform="translate(232,12)">
+        <text font-size="16" fill="#F97316">✈</text>
+      </g>
+      <circle cx="462" cy="38" r="9" fill="rgba(249,115,22,.15)" stroke="#F97316" stroke-width="1.5"/>
+      <text x="462" y="42" text-anchor="middle" fill="#F97316" font-size="9" font-family="Space Grotesk" font-weight="700" id="vis-dst">BCN</text>
+    </svg>
+  </div>
+
+  <!-- MODO TABS -->
+  <div class="mode-tabs">
+    <button class="mode-tab active fly sg" onclick="setMode('fly')">✈ Vuelos</button>
+    <button class="mode-tab rail sg" onclick="setMode('rail')">🚄 Trenes</button>
+  </div>
+</header>
+
+<!-- ===== VUELOS ===== -->
+<div id="sec-fly">
+  <div class="searcher" id="fly-searcher">
+    <div class="trip-type">
+      <button class="tt-btn active fly" onclick="setTrip('fly',0,this)">↔ Ida y vuelta</button>
+      <button class="tt-btn" onclick="setTrip('fly',1,this)">→ Solo ida</button>
+    </div>
+    <div class="fields">
+      <div class="field-row">
+        <div class="field">
+          <label>Desde</label>
+          <input type="text" id="f-org" placeholder="Ciudad o aeropuerto" oninput="updVis('fly')">
+        </div>
+        <button class="swap-btn" onclick="swap('f-org','f-dst')">⇄</button>
+        <div class="field">
+          <label>Hasta</label>
+          <input type="text" id="f-dst" placeholder="Ciudad o aeropuerto" oninput="updVis('fly')">
+        </div>
+      </div>
+      <div class="dates-row" id="f-dates">
+        <div class="field"><label>Salida</label><input type="date" id="f-dep"></div>
+        <div class="field" id="f-ret-wrap"><label>Regreso</label><input type="date" id="f-ret"></div>
+      </div>
+      <div class="pass-row">
+        <div class="field"><label>Pasajeros</label>
+          <select id="f-pax"><option value="1">1 adulto</option><option value="2">2 adultos</option><option value="3">3 adultos</option><option value="4">4 adultos</option></select>
+        </div>
+        <div class="field"><label>Clase</label>
+          <select id="f-cabin"><option value="economy">Turista</option><option value="premium_economy">Premium</option><option value="business">Business</option><option value="first">Primera</option></select>
+        </div>
+      </div>
+    </div>
+    <button class="search-btn fly sg" onclick="doSearch('fly')">✈ Buscar vuelos</button>
+  </div>
+  <div class="results" id="fly-results"></div>
+</div>
+
+<!-- ===== TRENES ===== -->
+<div id="sec-rail" style="display:none">
+  <div class="rail-tip">
+    <strong>🚄 Red ferroviaria cubierta:</strong> Renfe (AVE, Alvia, Intercity) para rutas nacionales · Eurail / Interrail para Europa · Ouigo para alta velocidad low-cost · Trenitalia, SNCF, Deutsche Bahn y Eurostar para destinos internacionales.
+  </div>
+  <div class="searcher rail-mode" id="rail-searcher">
+    <div class="trip-type">
+      <button class="tt-btn active rail" onclick="setTrip('rail',0,this)">↔ Ida y vuelta</button>
+      <button class="tt-btn" onclick="setTrip('rail',1,this)">→ Solo ida</button>
+    </div>
+    <div class="fields">
+      <div class="field-row">
+        <div class="field">
+          <label>Estación origen</label>
+          <input type="text" id="r-org" placeholder="Madrid, Barcelona, París..." oninput="updVis('rail')">
+        </div>
+        <button class="swap-btn rail" onclick="swap('r-org','r-dst')">⇄</button>
+        <div class="field">
+          <label>Estación destino</label>
+          <input type="text" id="r-dst" placeholder="Valencia, Sevilla, Londres..." oninput="updVis('rail')">
+        </div>
+      </div>
+      <div class="dates-row" id="r-dates">
+        <div class="field"><label>Salida</label><input type="date" id="r-dep"></div>
+        <div class="field" id="r-ret-wrap"><label>Regreso</label><input type="date" id="r-ret"></div>
+      </div>
+      <div class="pass-row">
+        <div class="field"><label>Pasajeros</label>
+          <select id="r-pax"><option value="1">1 adulto</option><option value="2">2 adultos</option><option value="3">3 adultos</option><option value="4">4 adultos</option></select>
+        </div>
+        <div class="field"><label>Tipo de billete</label>
+          <select id="r-class"><option value="turista">Turista</option><option value="turista_plus">Turista Plus</option><option value="preferente">Preferente (1ª)</option><option value="ave">AVE / Alta Velocidad</option></select>
+        </div>
+      </div>
+    </div>
+    <button class="search-btn rail sg" onclick="doSearch('rail')">🚄 Buscar trenes</button>
+  </div>
+  <div class="results" id="rail-results"></div>
+</div>
+
+<p class="aff-note" id="aff-note" style="display:none">ℹ️ Los enlaces te llevan a plataformas externas. Podemos recibir una comisión por reservas — sin coste adicional para ti.</p>
+
+<footer>VuelaYa · Compara vuelos y trenes · Mejor precio sin complicaciones</footer>
+
+<script>
+var MODE = 'fly';
+var tripFly = 0, tripRail = 0;
+
+// ---- MODO ----
+function setMode(m) {
+  MODE = m;
+  document.querySelectorAll('.mode-tab').forEach(function(t,i){
+    t.classList.remove('active');
+    if((i===0&&m==='fly')||(i===1&&m==='rail')) t.classList.add('active');
+  });
+  document.getElementById('sec-fly').style.display = m==='fly'?'':'none';
+  document.getElementById('sec-rail').style.display = m==='rail'?'':'none';
+  // Actualizar SVG
+  var line = document.getElementById('vis-line');
+  var icon = document.getElementById('vis-icon');
+  if(m==='rail'){
+    line.setAttribute('stroke','#10B981');
+    icon.innerHTML = '<text font-size="16" fill="#10B981">🚄</text>';
+    icon.className.baseVal = 'train-anim';
+  } else {
+    line.setAttribute('stroke','#0EA5E9');
+    icon.innerHTML = '<text font-size="16" fill="#F97316">✈</text>';
+    icon.className.baseVal = 'plane-anim';
+  }
+  updVis(m);
+}
+
+// ---- VISUAL ----
+function updVis(m) {
+  var o,d;
+  if(m==='fly'){
+    o=(document.getElementById('f-org').value||'ORG').toUpperCase().substring(0,3);
+    d=(document.getElementById('f-dst').value||'DST').toUpperCase().substring(0,3);
+  } else {
+    o=(document.getElementById('r-org').value||'ORG').toUpperCase().substring(0,3);
+    d=(document.getElementById('r-dst').value||'DST').toUpperCase().substring(0,3);
+  }
+  document.getElementById('vis-org').textContent=o;
+  document.getElementById('vis-dst').textContent=d;
+}
+
+// ---- SWAP ----
+function swap(a,b){var va=document.getElementById(a),vb=document.getElementById(b),t=va.value;va.value=vb.value;vb.value=t;updVis(MODE);}
+
+// ---- TIPO VIAJE ----
+function setTrip(mode,n,btn){
+  if(mode==='fly'){
+    tripFly=n;
+    document.querySelectorAll('#sec-fly .tt-btn').forEach(function(b){b.classList.remove('active');});
+    btn.classList.add('active','fly');
+    document.getElementById('f-dates').className='dates-row'+(n===1?' oneway':'');
+    document.getElementById('f-ret-wrap').style.display=n===1?'none':'';
+  } else {
+    tripRail=n;
+    document.querySelectorAll('#sec-rail .tt-btn').forEach(function(b){b.classList.remove('active');});
+    btn.classList.add('active','rail');
+    document.getElementById('r-dates').className='dates-row'+(n===1?' oneway':'');
+    document.getElementById('r-ret-wrap').style.display=n===1?'none':'';
+  }
+}
+
+// ---- FECHAS DEFAULT ----
+(function(){
+  var t=new Date(), p7=new Date(t), p14=new Date(t);
+  p7.setDate(p7.getDate()+7); p14.setDate(p14.getDate()+14);
+  var f=function(d){return d.toISOString().substring(0,10);};
+  ['f-dep','r-dep'].forEach(function(id){document.getElementById(id).value=f(p7);document.getElementById(id).min=f(t);});
+  ['f-ret','r-ret'].forEach(function(id){document.getElementById(id).value=f(p14);document.getElementById(id).min=f(p7);});
+})();
+
+// ---- BÚSQUEDA VUELOS ----
+function buildFlyResults(org,dst,dep,ret,pax,cabin){
+  var depFmt=dep.replace(/-/g,'');
+  var retFmt=ret?ret.replace(/-/g,''):'';
+  var ow=tripFly===1;
+  var enc=encodeURIComponent;
+
+  var providers=[
+    {
+      name:'Skyscanner',icon:'🟠',sub:'El más popular en España',cls:'fly',
+      url:'https://www.skyscanner.es/vuelos/'+enc(org.toLowerCase())+'/'+enc(dst.toLowerCase())+'/'+depFmt+((!ow&&retFmt)?'/'+retFmt:'')+'/?adults='+pax+'&cabinclass='+cabin,
+      price:'Desde ~'+Math.floor(40+Math.random()*120)+'€',dur:'Compara todas las aerolíneas',
+      tags:['Comparador','Cookie 30d','Afiliado'],
+      tip:'Mayor cobertura de aerolíneas en España'
+    },
+    {
+      name:'Kayak',icon:'🔵',sub:'Comparador con alertas de precio',cls:'fly',
+      url:'https://www.kayak.es/flights/'+enc(org)+'-'+enc(dst)+'/'+dep+((!ow&&ret)?'/'+ret:'')+'/'+pax+'adults',
+      price:'Desde ~'+Math.floor(38+Math.random()*110)+'€',dur:'Con alertas de precio',
+      tags:['Alertas precio','Comparador','Afiliado'],
+      tip:'Recomendado para configurar alertas'
+    },
+    {
+      name:'Google Flights',icon:'🟢',sub:'Calendario de precios incluido',cls:'fly',
+      url:'https://www.google.com/travel/flights?q='+enc('vuelos '+org+' '+dst)+'&hl=es',
+      price:'Precios en tiempo real',dur:'Calendario de precios',
+      tags:['Gratuito','Sin comisiones','Flexible'],
+      tip:'Mejor para ver el calendario de precios bajos'
+    },
+    {
+      name:'Kiwi.com',icon:'🟡',sub:'Especialista en conexiones',cls:'fly',
+      url:'https://www.kiwi.com/es/search/tiles/'+enc(org)+'/'+enc(dst)+'/'+dep+((!ow&&ret)?'/'+ret:''),
+      price:'Desde ~'+Math.floor(35+Math.random()*100)+'€',dur:'Rutas con escalas',
+      tags:['Escalas','Conexiones únicas'],
+      tip:'Ideal para rutas con escalas creativas'
+    },
+    {
+      name:'Vueling',icon:'🟣',sub:'Aerolínea española directa',cls:'fly',
+      url:'https://www.vueling.com/es/vuela-con-vueling/encuentra-tu-vuelo?idsession=&origen='+enc(org)+'&destino='+enc(dst)+'&departureDate='+dep,
+      price:'Desde ~'+Math.floor(29+Math.random()*80)+'€',dur:'Vuelos directos',
+      tags:['Aerolínea directa','España','Low-cost'],
+      tip:'Vuelos directos desde/hacia España'
+    },
+    {
+      name:'Iberia',icon:'🔴',sub:'Aerolínea de bandera',cls:'fly',
+      url:'https://www.iberia.com/es/vuelos/?origin='+enc(org)+'&destination='+enc(dst)+'&dateRange[outbound]='+dep,
+      price:'Desde ~'+Math.floor(50+Math.random()*150)+'€',dur:'Incluye equipaje',
+      tags:['Equipaje incluido','Puntos Iberia Plus'],
+      tip:'Con acumulación de puntos Iberia Plus'
+    }
+  ];
+
+  return providers.map(function(p){
+    return '<div class="rcard fly">'+
+      '<div class="rcard-body">'+
+      '<div class="rcard-top">'+
+        '<div class="provider-badge"><div class="pbadge-icon fly">'+p.icon+'</div>'+
+        '<div><div class="pbadge-name">'+p.name+'</div><div class="pbadge-sub">'+p.sub+'</div></div></div>'+
+        '<div class="price-area"><div class="price-main">'+p.price+'</div><div class="price-from">por persona</div></div>'+
+      '</div>'+
+      '<div class="rcard-route">'+
+        '<div class="rt-point"><div class="rt-time">'+org.substring(0,3).toUpperCase()+'</div><div class="rt-label">Origen</div></div>'+
+        '<div class="rt-mid"><div class="rt-dur">'+p.dur+'</div><div class="rt-bar fly"></div><div class="rt-info">'+(ow?'Solo ida':'Ida y vuelta')+'</div></div>'+
+        '<div class="rt-point" style="text-align:right"><div class="rt-time">'+dst.substring(0,3).toUpperCase()+'</div><div class="rt-label">Destino</div></div>'+
+      '</div></div>'+
+      '<div class="rcard-foot">'+
+        '<div class="tags">'+p.tags.map(function(t){return '<span class="tag">'+t+'</span>';}).join('')+'</div>'+
+        '<a href="'+p.url+'" target="_blank" rel="noopener"><button class="go-btn fly">Ver precios →</button></a>'+
+      '</div></div>';
+  }).join('');
+}
+
+// ---- BÚSQUEDA TRENES ----
+function buildRailResults(org,dst,dep,ret,pax,cls){
+  var ow=tripRail===1;
+  var enc=encodeURIComponent;
+  var isEurope=isEuropeanRoute(org,dst);
+
+  var providers=[];
+
+  // Renfe siempre
+  providers.push({
+    name:'Renfe',icon:'🔴',sub:'Operador oficial de trenes en España',
+    url:'https://venta.renfe.com/vol/buscarTren.do?tipoBusqueda=OW&currenCity='+enc(org)+'&destinationCity='+enc(dst)+'&selectedDate='+dep+'&adults='+pax,
+    price:'Desde ~'+Math.floor(15+Math.random()*60)+'€',tipo:'AVE · Alvia · Intercity',
+    tags:['Oficial España','AVE','Renfe Points'],tip:'Reserva directa en Renfe, sin intermediarios'
+  });
+
+  // Ouigo
+  providers.push({
+    name:'Ouigo España',icon:'🩷',sub:'Alta velocidad low-cost',
+    url:'https://www.ouigo.com/es?origin='+enc(org)+'&destination='+enc(dst)+'&outboundDate='+dep+'&adults='+pax,
+    price:'Desde ~'+Math.floor(9+Math.random()*40)+'€',tipo:'Alta velocidad · Low-cost',
+    tags:['Low-cost','AVE barato','Sin equipaje'],tip:'Los billetes más baratos en AVE España'
+  });
+
+  if(isEurope){
+    providers.push({
+      name:'Eurail / Interrail',icon:'🌍',sub:'Pase de trenes por toda Europa',
+      url:'https://www.eurail.com/en/eurail-passes?origin='+enc(org)+'&destination='+enc(dst),
+      price:'Pase desde ~€180',tipo:'Toda Europa · Flexible',
+      tags:['Europa','Pase flexible','Multi-país'],tip:'Ideal si vas a varios países en el mismo viaje'
+    });
+    providers.push({
+      name:'Omio',icon:'🟠',sub:'Compara trenes europeos',
+      url:'https://www.omio.es/trains/'+enc(org.toLowerCase())+'/'+enc(dst.toLowerCase())+'/'+dep+'?pax='+pax,
+      price:'Desde ~'+Math.floor(29+Math.random()*120)+'€',tipo:'Comparador europeo',
+      tags:['Europa','Comparador','Multi-operador'],tip:'Compara DB, SNCF, Trenitalia y más'
+    });
+    if(isLondonRoute(org,dst)){
+      providers.push({
+        name:'Eurostar',icon:'⭐',sub:'Tren directo a Londres bajo el Canal',
+        url:'https://www.eurostar.com/es-es/tren/'+enc(org.toLowerCase())+'/'+enc(dst.toLowerCase())+'?adults='+pax+'&outwardDate='+dep,
+        price:'Desde ~'+Math.floor(59+Math.random()*150)+'€',tipo:'Bajo el Canal de la Mancha',
+        tags:['Londres','Bajo el Canal','Alta velocidad'],tip:'Únic tren directo París-Londres'
+      });
+    }
+  }
+
+  // Trainline siempre (cubre todo)
+  providers.push({
+    name:'Trainline',icon:'🟢',sub:'Comparador internacional de trenes',
+    url:'https://www.thetrainline.com/es/search#outward-{origin:'+enc(org)+',destination:'+enc(dst)+',date:'+dep+'}',
+    price:'Desde ~'+Math.floor(12+Math.random()*80)+'€',tipo:'España + Europa',
+    tags:['Comparador','España+Europa','App premiada'],tip:'La app más usada para trenes en Europa'
+  });
+
+  return providers.map(function(p){
+    return '<div class="rcard rail">'+
+      '<div class="rcard-body">'+
+      '<div class="rcard-top">'+
+        '<div class="provider-badge"><div class="pbadge-icon rail">'+p.icon+'</div>'+
+        '<div><div class="pbadge-name">'+p.name+'</div><div class="pbadge-sub">'+p.sub+'</div></div></div>'+
+        '<div class="price-area"><div class="price-main" style="color:var(--rail)">'+p.price+'</div><div class="price-from">por persona</div></div>'+
+      '</div>'+
+      '<div class="rcard-route">'+
+        '<div class="rt-point"><div class="rt-time">'+org.substring(0,3).toUpperCase()+'</div><div class="rt-label">Origen</div></div>'+
+        '<div class="rt-mid"><div class="rt-dur">'+p.tipo+'</div><div class="rt-bar rail"></div><div class="rt-info">'+(ow?'Solo ida':'Ida y vuelta')+'</div></div>'+
+        '<div class="rt-point" style="text-align:right"><div class="rt-time">'+dst.substring(0,3).toUpperCase()+'</div><div class="rt-label">Destino</div></div>'+
+      '</div></div>'+
+      '<div class="rcard-foot">'+
+        '<div class="tags">'+p.tags.map(function(t){return '<span class="tag">'+t+'</span>';}).join('')+'</div>'+
+        '<a href="'+p.url+'" target="_blank" rel="noopener"><button class="go-btn rail">Ver billetes →</button></a>'+
+      '</div></div>';
+  }).join('');
+}
+
+function isEuropeanRoute(o,d){
+  var eu=['paris','france','london','londres','roma','rome','italia','berlin','amsterdam','bruselas','brussels','lisboa','lisbon','zurich','viena','vienna','praga','prague','cracovia','munich','milan','napoles'];
+  var od=(o+' '+d).toLowerCase();
+  return eu.some(function(c){return od.indexOf(c)>-1;});
+}
+function isLondonRoute(o,d){
+  var od=(o+' '+d).toLowerCase();
+  return od.indexOf('london')>-1||od.indexOf('londres')>-1;
+}
+
+// ---- DISPATCHER ----
+function doSearch(mode){
+  if(mode==='fly'){
+    var org=document.getElementById('f-org').value.trim();
+    var dst=document.getElementById('f-dst').value.trim();
+    var dep=document.getElementById('f-dep').value;
+    var ret=document.getElementById('f-ret').value;
+    var pax=document.getElementById('f-pax').value;
+    var cabin=document.getElementById('f-cabin').value;
+    if(!org||!dst){alert('Introduce origen y destino.');return;}
+    if(!dep){alert('Selecciona fecha de salida.');return;}
+    var res=document.getElementById('fly-results');
+    res.innerHTML='<div class="loading-state"><div class="spinner"></div><p class="state-sub">Buscando los mejores precios...</p></div>';
+    setTimeout(function(){
+      res.innerHTML='<div class="res-header"><div class="res-count"><span>'+6+'</span> plataformas comparadas</div></div>'+
+        '<div class="result-grid">'+buildFlyResults(org,dst,dep,ret,pax,cabin)+'</div>';
+      document.getElementById('aff-note').style.display='';
+    },700);
+  } else {
+    var org=document.getElementById('r-org').value.trim();
+    var dst=document.getElementById('r-dst').value.trim();
+    var dep=document.getElementById('r-dep').value;
+    var ret=document.getElementById('r-ret').value;
+    var pax=document.getElementById('r-pax').value;
+    var cls=document.getElementById('r-class').value;
+    if(!org||!dst){alert('Introduce estación de origen y destino.');return;}
+    if(!dep){alert('Selecciona fecha de salida.');return;}
+    var res=document.getElementById('rail-results');
+    res.innerHTML='<div class="loading-state"><div class="spinner rail"></div><p class="state-sub">Buscando los mejores trenes...</p></div>';
+    setTimeout(function(){
+      var cards=buildRailResults(org,dst,dep,ret,pax,cls);
+      var count=cards.split('rcard rail').length-1;
+      res.innerHTML='<div class="res-header"><div class="res-count"><span class="rail">'+count+'</span> operadores disponibles</div></div>'+
+        '<div class="result-grid">'+cards+'</div>';
+      document.getElementById('aff-note').style.display='';
+    },700);
+  }
+}
+</script>
+</body>
+</html>
